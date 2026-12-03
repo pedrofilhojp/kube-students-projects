@@ -1,0 +1,6 @@
+node_modules
+dist
+npm-debug.log*
+.vscode
+.idea
+# O .env NÃO é ignorado: ele define VITE_API_URL no build

@@ -59,9 +59,6 @@ As seguintes variáveis devem vir de um **ConfigMap**:
     - API_HOST
     - API_PORT
 
-- Para o frontend React:
-    - VITE_API_URL
-
 E como **Secret**, devem vir:
 - Para o backend Flask:
     - DB_USER
@@ -71,6 +68,43 @@ E como **Secret**, devem vir:
     - POSTGRES_USER
     - POSTGRES_PASSWORD
     - POSTGRES_DB
+
+### 1.4.5. Configuração do Frontend
+
+O frontend é configurado pelo arquivo `Projeto01/frontend/.env`, que tem uma única variável:
+
+| Variável | Descrição |
+| --- | --- |
+| `VITE_API_URL` | URL base da API, usada pelo navegador do usuário para chamar `/api/mensagens` |
+
+O Vite lê o `.env` **durante o build** e grava o valor no JavaScript gerado. Por isso:
+
+- depois de alterar o `.env`, é preciso gerar a imagem de novo (`docker compose build frontend` ou `docker build`);
+- uma variável de ambiente ou um ConfigMap no container/pod do frontend **não** altera a URL usada pelo app.
+
+O valor depende de onde a aplicação roda:
+
+| Ambiente | Valor no `.env` | Motivo |
+| --- | --- | --- |
+| Docker Compose | `VITE_API_URL=http://localhost:5000` | O backend fica publicado na porta 5000 do host |
+| Kubernetes com Ingress | `VITE_API_URL=` (vazio) | O frontend chama `/api/...` no mesmo domínio, e o Ingress encaminha para o backend |
+| Kubernetes com domínio próprio | `VITE_API_URL=http://<domínio>` | Ex.: `http://meuapp.local`. O Ingress deve responder nesse domínio |
+
+Observações:
+
+- Não use o nome do Service ou do container (ex.: `http://backend:5000`). A chamada é feita pelo navegador do usuário, que não resolve nomes internos do Docker ou do Kubernetes.
+- Se a variável for removida do `.env`, o app usa `http://localhost:5000` como padrão.
+
+Exemplo para o Kubernetes:
+
+```bash
+# Projeto01/frontend/.env
+VITE_API_URL=
+
+# gerar e publicar a imagem
+docker build -t <usuario-dockerhub>/frontend:latest Projeto01/frontend
+docker push <usuario-dockerhub>/frontend:latest
+```
 
 
 ## 1.5 Resumo dos Requisitos
